@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gebetszeiten</title>
+<meta name="description" content="Islamische Gebetszeiten – offline-fähige Web-App">
+<meta name="theme-color" content="#0E7C66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gebete">
+<style>
+:root{
+  --accent:#0E7C66;
+  --accent-dark:#0A5C4C;
+  --accent-soft:#E3F0EC;
+  --gold:#C9A24B;
+  --bg:#F6F3EC;
+  --card:#FFFFFF;
+  --text:#1C2B26;
+  --muted:#6E7D76;
+  --border:#E7E2D6;
+  --tab-bg:rgba(255,255,255,.92);
+  --radius:20px;
+  --safe-top:env(safe-area-inset-top,20px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+#app{position:relative;height:100dvh;overflow:hidden}
+
+.view{position:absolute;top:0;bottom:0;left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--safe-top) + 16px) 20px calc(96px + var(--safe-bottom));display:none}
+.view.active{display:block}
+
+/* header */
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.greeting{font-size:26px;font-weight:700;letter-spacing:-.3px}
+.greeting-ar{font-size:16px;color:var(--muted);margin-top:2px;direction:rtl}
+.location{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:7px 12px;border-radius:999px;margin-top:2px;border:none}
+.date{font-size:15px;color:var(--muted);margin-top:6px;line-height:1.4}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(135deg,var(--accent) 0%,var(--accent-dark) 100%);border-radius:var(--radius);padding:20px 22px 16px;color:#fff;overflow:hidden;box-shadow:0 10px 24px rgba(14,124,102,.25)}
+.hero-arch{position:absolute;right:-30px;top:-30px;width:170px;height:170px;opacity:.14}
+.hero-label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;opacity:.85}
+.hero-main{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px}
+.hero-name{font-size:38px;font-weight:700;letter-spacing:-.5px;line-height:1.05}
+.hero-name-ar{font-size:19px;opacity:.9;margin-top:3px;direction:rtl}
+.hero-time{font-size:38px;font-weight:700;letter-spacing:-.5px}
+.hero-count{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:8px 13px;border-radius:999px;font-size:15px;font-weight:600}
+.hero-progress{margin-top:12px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.hero-progress span{display:block;height:100%;border-radius:3px;background:var(--gold);transition:width .5s}
+
+/* notice banner */
+.notice{display:flex;align-items:center;gap:10px;background:#FBF3E2;border:1px solid #EAD9B4;border-radius:14px;padding:11px 14px;margin-top:12px;font-size:14px;line-height:1.4}
+.notice button{margin-left:auto;flex:none;background:var(--gold);color:#fff;border:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px}
+.notice[hidden]{display:none}
+
+/* prayer list */
+.list-title{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 2px 8px}
+.prayers{display:flex;flex-direction:column;gap:8px}
+.prayer{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.prayer .icon{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.prayer .names{flex:1;min-width:0}
+.prayer .de{font-size:18px;font-weight:600}
+.prayer .ar{font-size:14px;color:var(--muted);direction:rtl;text-align:left}
+.prayer .time{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.prayer.past{opacity:.55}
+.prayer.next{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 4px 14px rgba(14,124,102,.12)}
+.prayer.next .badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#fff;background:var(--accent);padding:3px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.prayer.current{border-color:var(--gold)}
+.prayer.current .badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#1C2B26;background:var(--gold);padding:3px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+
+/* weekly */
+.title{font-size:28px;font-weight:700;letter-spacing:-.4px}
+.subtitle{font-size:15px;color:var(--muted);margin-top:3px}
+.month{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:700;margin:14px 0 12px}
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:0 6px 18px rgba(28,43,38,.06)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{padding:0;text-align:center}
+thead th{font-size:13px;font-weight:600;color:var(--muted);padding:10px 0 8px;border-bottom:1px solid var(--border)}
+thead th .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:700;color:var(--text);margin-top:2px}
+thead th.today .day{color:var(--accent)}
+thead th.today .num{background:var(--accent);color:#fff}
+tbody td,tbody th{height:48px;border-bottom:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums}
+tbody td{border-left:1px solid var(--border)}
+thead th + th{border-left:1px solid var(--border)}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+tbody th{font-size:13px;font-weight:600;color:var(--text);text-align:left;padding-left:12px;width:74px}
+tbody th .ar{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+tr.today-row td{background:var(--accent-soft);font-weight:700;color:var(--accent-dark)}
+tr.friday-row th{color:var(--gold)}
+thead th{font-size:11px;letter-spacing:.2px;padding:9px 1px}
+.note{display:flex;align-items:center;gap:6px;justify-content:center;font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+
+/* qibla */
+.compass-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 16px 18px;margin-top:14px;box-shadow:0 8px 22px rgba(28,43,38,.07);text-align:center}
+.compass{width:min(290px,78vw);aspect-ratio:1;margin:0 auto;position:relative}
+.compass svg{width:100%;height:100%}
+.rose{position:absolute;inset:0;transition:transform .3s ease-out}
+.center-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--border);pointer-events:none}
+.center-label .deg{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.center-label .dir{font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:1.5px;margin-top:1px}
+.info-row{display:flex;gap:10px;margin-top:14px}
+.info{flex:1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 8px;text-align:center}
+.info .label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted)}
+.info .value{font-size:18px;font-weight:700;margin-top:5px}
+.info .value.gold{color:var(--gold)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px auto 0;background:var(--accent);color:#fff;font-size:17px;font-weight:600;padding:14px 0;border-radius:14px;width:100%;box-shadow:0 6px 16px rgba(14,124,102,.25);border:none}
+.btn.secondary{background:var(--card);color:var(--accent);border:1px solid var(--border);box-shadow:none}
+.hint{font-size:13.5px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.5}
+
+/* settings */
+.group{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:14px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}
+.row .r-label{flex:1;font-size:16px;font-weight:600}
+.row .r-sub{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.row select{font:inherit;font-size:15px;font-weight:600;color:var(--text);background:var(--accent-soft);border:none;border-radius:10px;padding:8px 10px;max-width:170px}
+.switch{position:relative;width:52px;height:32px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.switch .track{position:absolute;inset:0;background:#D9D3C6;border-radius:999px;transition:.2s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked + .track{background:var(--accent)}
+.switch input:checked + .track::after{left:23px}
+
+/* tab bar */
+.tabbar{position:fixed;bottom:0;left:0;right:0;height:calc(64px + var(--safe-bottom));padding-bottom:var(--safe-bottom);background:var(--tab-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:10}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:11px;font-weight:600;background:none;border:none}
+.tab.active{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEUTE -->
+  <section class="view active" id="view-today">
+    <div class="header">
+      <div>
+        <div class="greeting">Assalamu alaykum</div>
+        <div class="greeting-ar">ٱلسَّلَامُ عَلَيْكُمْ</div>
+        <div class="date" id="date-line">…</div>
+      </div>
+      <button class="location" id="loc-chip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="loc-name">Berlin</span>
+      </button>
+    </div>
+
+    <div class="hero">
+      <svg class="hero-arch" viewBox="0 0 170 170" fill="none" stroke="#fff" stroke-width="2">
+        <path d="M85 15c-30 0-52 22-52 52v88h104V67c0-30-22-52-52-52z"/>
+        <path d="M85 40c-18 0-32 14-32 32v83h64V72c0-18-14-32-32-32z"/>
+        <circle cx="85" cy="20" r="6"/>
+      </svg>
+      <div class="hero-label">Nächstes Gebet</div>
+      <div class="hero-main">
+        <div>
+          <div class="hero-name" id="next-name">–</div>
+          <div class="hero-name-ar" id="next-name-ar"></div>
+        </div>
+        <div class="hero-time" id="next-time">–:–</div>
+      </div>
+      <div class="hero-count">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="countdown">…</span>
+      </div>
+      <div class="hero-progress"><span id="progress" style="width:0%"></span></div>
+    </div>
+
+    <div class="notice" id="notif-notice" hidden>
+      <span>Gebetszeiten können als Benachrichtigung angezeigt werden, solange die App offen ist.</span>
+      <button id="notif-allow">Erlauben</button>
+    </div>
+
+    <div class="list-title">Gebete heute</div>
+    <div class="prayers" id="prayer-list"></div>
+  </section>
+
+  <!-- WOCHEN -->
+  <section class="view" id="view-week">
+    <div class="title">Wochenplan</div>
+    <div class="subtitle" id="week-subtitle">…</div>
+    <div class="month" id="week-month">…</div>
+    <div class="table-card">
+      <table>
+        <thead><tr id="week-head"></tr></thead>
+        <tbody id="week-body"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <span id="week-method-note"></span>
+    </div>
+  </section>
+
+  <!-- QIBLA -->
+  <section class="view" id="view-qibla">
+    <div class="title">Qibla</div>
+    <div class="subtitle">Richtung zur Kaaba in Mekka</div>
+    <div class="compass-card">
+      <div class="compass">
+        <div class="rose" id="rose">
+          <svg viewBox="0 0 270 270" fill="none">
+            <circle cx="135" cy="135" r="128" stroke="var(--border)" stroke-width="2"/>
+            <circle cx="135" cy="135" r="118" stroke="var(--border)" stroke-width="6" stroke-dasharray="1.6 8.72" opacity=".8"/>
+            <g stroke="var(--muted)" stroke-width="2" stroke-linecap="round">
+              <path d="M135 12v10"/><path d="M135 248v10"/><path d="M12 135h10"/><path d="M248 135h10"/>
+            </g>
+            <g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif" font-size="15" font-weight="700" fill="var(--text)" text-anchor="middle">
+              <text x="135" y="46">N</text><text x="135" y="238">S</text><text x="30" y="140">W</text><text x="240" y="140">O</text>
+            </g>
+          </svg>
+        </div>
+        <svg viewBox="0 0 270 270" fill="none" style="position:absolute;inset:0">
+          <g id="needle" transform="rotate(0 135 135)">
+            <path d="M135 34 L146 135 L135 126 L124 135 Z" fill="var(--accent)"/>
+            <path d="M135 236 L124 135 L135 144 L146 135 Z" fill="#D8D2C4"/>
+            <g transform="translate(135 26)">
+              <rect x="-7" y="-7" width="14" height="14" rx="2" fill="#1C2B26"/>
+              <rect x="-7" y="-1.5" width="14" height="3" fill="var(--gold)"/>
+            </g>
+          </g>
+        </svg>
+        <div class="center-label">
+          <div class="deg" id="qibla-deg">–</div>
+          <div class="dir" id="qibla-dir">…</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info"><div class="label">Entfernung</div><div class="value" id="qibla-dist">–</div></div>
+      <div class="info"><div class="label">Ziel</div><div class="value gold">Mekka</div></div>
+      <div class="info"><div class="label">Standort</div><div class="value" id="qibla-loc">–</div></div>
+    </div>
+    <button class="btn" id="compass-btn">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      <span id="compass-btn-label">Kompass aktivieren</span>
+    </button>
+    <div class="hint" id="compass-hint">Ohne Kompass zeigt die Nadel die Qibla-Richtung relativ zur Nordachi des Bildschirms.</div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section class="view" id="view-settings">
+    <div class="title">Einstellungen</div>
+    <div class="group">
+      <div class="row">
+        <div class="r-label">Berechnungsmethode<span class="r-sub" id="method-sub">Muslim World League</span></div>
+        <select id="method-select">
+          <option value="mwl">MWL (18°/17°)</option>
+          <option value="isna">ISNA (15°/15°)</option>
+          <option value="egypt">Egyptian (19.5°/17.5°)</option>
+          <option value="makkah">Umm al-Qura</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="r-label">Asr-Schatten<span class="r-sub">Standard (Schafi) oder Hanafi</span></div>
+        <select id="asr-select">
+          <option value="1">Standard</option>
+          <option value="2">Hanafi</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="r-label">Benachrichtigungen<span class="r-sub">Zum Gebet erinnern (solange App offen)</span></div>
+        <label class="switch"><input type="checkbox" id="notify-toggle"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div class="r-label">Standort<span class="r-sub" id="loc-sub">Berlin</span></div>
+        <button class="btn secondary" style="width:auto;margin:0;padding:9px 14px;font-size:14px" id="locate-btn">Ermitteln</button>
+      </div>
+    </div>
+    <div class="hint">Alle Zeiten werden offline auf deinem Gerät berechnet – ohne Internet und ohne Konto.</div>
+  </section>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="today">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Heute
+    </button>
+    <button class="tab" data-view="week">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9.5h18"/></svg>
+      Wochen
+    </button>
+    <button class="tab" data-view="qibla">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      Qibla
+    </button>
+    <button class="tab" data-view="settings">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.07-.4.1-.8.1-1.2z"/></svg>
+      Einstellungen
+    </button>
+  </nav>
+</div>
+
+<script>
+'use strict';
+/* ---------- Konstanten ---------- */
+var MECCA = { lat: 21.4225, lng: 39.8262 };
+var PRAYERS = [
+  { key:'fadschr', de:'Fadschr', ar:'الفجر' },
+  { key:'schams',  de:'Schams',  ar:'الشروق' },
+  { key:'duhr',    de:'Duhr',    ar:'الظهر' },
+  { key:'asr',     de:'Asr',     ar:'العصر' },
+  { key:'maghrib', de:'Maghrib', ar:'المغرب' },
+  { key:'isha',    de:'Ischa',   ar:'العشاء' }
+];
+var METHODS = {
+  mwl:    { name:'Muslim World League', fajr:18,   isha:17 },
+  isna:   { name:'ISNA',                fajr:15,   isha:15 },
+  egypt:  { name:'Egyptian Authority',  fajr:19.5, isha:17.5 },
+  makkah: { name:'Umm al-Qura',         fajr:18.5, ishaMin:90 }
+};
+var D2R = Math.PI/180, R2D = 180/Math.PI;
+
+/* ---------- Zustand ---------- */
+var state = { lat:52.5200, lng:13.4050, city:'Berlin', method:'mwl', asr:1, notify:false };
+try {
+  var saved = JSON.parse(localStorage.getItem('gebetzeiten.settings') || 'null');
+  if (saved) Object.keys(saved).forEach(function(k){ if (k in state) state[k] = saved[k]; });
+} catch(e){}
+function saveState(){ try { localStorage.setItem('gebetzeiten.settings', JSON.stringify(state)); } catch(e){} }
+
+/* ---------- Astronomie / Gebetszeiten ---------- */
+function norm360(x){ x = x % 360; return x < 0 ? x + 360 : x; }
+function norm24(x){ x = x % 24; return x < 0 ? x + 24 : x; }
+function sinD(x){ return Math.sin(x*D2R); }
+function cosD(x){ return Math.cos(x*D2R); }
+function toJulian(y, m, d){
+  if (m <= 2){ y -= 1; m += 12; }
+  var A = Math.floor(y/100), B = 2 - A + Math.floor(A/4);
+  return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + d + B - 1524.5;
+}
+function sunPosition(jd){
+  var D = jd - 2451545.0;
+  var g = norm360(357.529 + 0.98560028*D);
+  var q = norm360(280.459 + 0.98564736*D);
+  var L = norm360(q + 1.915*sinD(g) + 0.020*sinD(2*g));
+  var e = 23.439 - 0.00000036*D;
+  var decl = Math.asin(sinD(e)*sinD(L))*R2D;
+  var RA = Math.atan2(cosD(e)*sinD(L), cosD(L))*R2D/15;
+  return { decl: decl, eqt: q/15 - norm24(RA) };
+}
+function hourAngleDeg(lat, decl, alt){
+  var x = (sinD(alt) - sinD(lat)*sinD(decl)) / (cosD(lat)*cosD(decl));
+  if (x > 1 || x < -1) return NaN;
+  return Math.acos(x)*R2D;
+}
+function asrAltitudeDeg(lat, decl, factor){
+  return Math.atan(1/(factor + Math.tan(Math.abs(lat - decl)*D2R)))*R2D;
+}
+function tzHours(date){ return -date.getTimezoneOffset()/60; }
+
+function computeTimes(date, lat, lng, method, asrFactor){
+  var jd = toJulian(date.getFullYear(), date.getMonth()+1, date.getDate());
+  var sp = sunPosition(jd);
+  var noon = 12 - sp.eqt - lng/15 + tzHours(date);
+  var H = function(a){ return hourAngleDeg(lat, sp.decl, a)/15; };
+  var m = METHODS[method] || METHODS.mwl;
+  var maghrib = noon + H(-0.833);
+  var isha = m.ishaMin ? maghrib + m.ishaMin/60 : noon + H(-m.isha);
+  return {
+    fadschr: noon - H(-m.fajr),
+    schams:  noon - H(-0.833),
+    duhr:    noon,
+    asr:     noon + H(asrAltitudeDeg(lat, sp.decl, asrFactor)),
+    maghrib: maghrib,
+    isha:    isha
+  };
+}
+function fmt(hours){
+  if (!isFinite(hours)) return '–:–';
+  var mins = Math.round(hours*60);
+  var h = Math.floor(mins/60), m = mins%60;
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+function todayAt(hours){
+  var d = new Date();
+  d.setHours(0,0,0,0);
+  return new Date(d.getTime() + hours*3600*1000);
+}
+function nextPrayer(){
+  var now = new Date();
+  var t = computeTimes(now, state.lat, state.lng, state.method, state.asr);
+  for (var i=0; i<PRAYERS.length; i++){
+    var dt = todayAt(t[PRAYERS[i].key]);
+    if (dt > now) return { p: PRAYERS[i], dt: dt, t: t };
+  }
+  var tm = new Date(now.getTime() + 86400000);
+  var t2 = computeTimes(tm, state.lat, state.lng, state.method, state.asr);
+  return { p: PRAYERS[0], dt: todayAt(t2.fadschr + 24), t: t2 };
+}
+function qiblaBearing(lat, lng){
+  // alle Winkel in Radiant – rohe Trigonometrie verwenden
+  var p1 = lat*D2R, p2 = MECCA.lat*D2R, dl = (MECCA.lng - lng)*D2R;
+  var y = Math.sin(dl)*Math.cos(p2);
+  var x = Math.cos(p1)*Math.sin(p2) - Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return norm360(Math.atan2(y, x)*R2D);
+}
+function qiblaDistanceKm(lat, lng){
+  var p1 = lat*D2R, p2 = MECCA.lat*D2R, dl = (MECCA.lng - lng)*D2R;
+  var a = Math.sin((p2-p1)/2)*Math.sin((p2-p1)/2) + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+  return Math.round(2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a))*6371);
+}
+function compassDir(deg){
+  var names = ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return names[Math.round(norm360(deg)/22.5) % 16];
+}
+
+/* ---------- DOM-Helfer ---------- */
+function $(id){ return document.getElementById(id); }
+var ICONS = {
+  fadschr:'<path d="M4 18h16"/><path d="M8 18a4 4 0 0 1 8 0"/><path d="M12 6v3M5.6 8.6l1.5 1.5M18.4 8.6l-1.5 1.5"/>',
+  schams:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
+  duhr:'<circle cx="12" cy="10" r="3.5"/><path d="M12 3v1.6M5.8 5.8l1.1 1.1M18.2 5.8l-1.1 1.1M3.5 10h1.6M18.9 10h1.6M7 20h10"/>',
+  asr:'<circle cx="12" cy="13" r="3.2"/><path d="M12 6.5V8M6.5 8.5l1.1 1.1M17.5 8.5l-1.1 1.1M4.5 13h1.6M17.9 13h1.6M5 20h14"/>',
+  maghrib:'<path d="M4 16h16"/><path d="M8 16a4 4 0 0 1 8 0"/><path d="M12 20v2.5M10.4 21.2L12 22.8l1.6-1.6"/>',
+  isha:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M17 3.5l.55 1.45L19 5.5l-1.45.55L17 7.5l-.55-1.45L15 5.5l1.45-.55z" fill="currentColor" stroke="none"/>'
+};
+function iconSvg(key){
+  return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[key]+'</svg>';
+}
+
+/* ---------- Ansicht: Heute ---------- */
+function renderDate(){
+  var now = new Date();
+  var line = now.toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  try {
+    var hijri = now.toLocaleDateString('de-DE-u-ca-islamic-umalqura', { day:'numeric', month:'long', year:'numeric' });
+    line += ' · ' + hijri;
+  } catch(e){}
+  $('date-line').textContent = line;
+  $('loc-name').textContent = state.city;
+  $('loc-sub').textContent = state.city + ' · ' + state.lat.toFixed(2) + ', ' + state.lng.toFixed(2);
+}
+function renderToday(){
+  var now = new Date();
+  var t = computeTimes(now, state.lat, state.lng, state.method, state.asr);
+  var np = nextPrayer();
+  $('next-name').textContent = np.p.de;
+  $('next-name-ar').textContent = np.p.ar;
+  $('next-time').textContent = fmt(t[np.p.key]);
+  var diffMin = Math.round((np.dt - now)/60000);
+  var h = Math.floor(diffMin/60), m = diffMin%60;
+  $('countdown').textContent = diffMin < 60 ? ('in ' + diffMin + ' Min') : ('in ' + h + ' Std ' + m + ' Min');
+
+  // Fortschritt zwischen letztem und nächstem Gebet
+  var order = PRAYERS.map(function(p){ return { key:p.key, dt: todayAt(t[p.key]) }; });
+  var prev = null;
+  for (var i=0; i<order.length; i++){ if (order[i].dt <= now) prev = order[i]; }
+  var pct = 0;
+  if (prev){
+    var start = prev.dt.getTime(), end = np.dt.getTime();
+    pct = Math.max(0, Math.min(100, (now.getTime()-start)/(end-start)*100));
+  }
+  $('progress').style.width = pct.toFixed(0) + '%';
+
+  // Liste
+  var html = '';
+  PRAYERS.forEach(function(p){
+    var dt = todayAt(t[p.key]);
+    var cls = dt <= now ? 'past' : '';
+    var badge = '';
+    if (np.p.key === p.key){ cls = 'next'; badge = '<span class="badge">Als Nächstes</span>'; }
+    html += '<div class="prayer '+cls+'">'
+      + '<div class="icon">'+iconSvg(p.key)+'</div>'
+      + '<div class="names"><div class="de">'+p.de+badge+'</div><div class="ar">'+p.ar+'</div></div>'
+      + '<div class="time">'+fmt(t[p.key])+'</div></div>';
+  });
+  $('prayer-list').innerHTML = html;
+}
+
+/* ---------- Ansicht: Wochen ---------- */
+function renderWeek(){
+  var now = new Date();
+  var dow = (now.getDay() + 6) % 7; // Montag = 0
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  var head = '<th style="width:58px"></th>';
+  PRAYERS.forEach(function(p){ head += '<th>'+p.de+'</th>'; });
+  $('week-head').innerHTML = head;
+  var body = '';
+  for (var i=0; i<7; i++){
+    var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    var isToday = d.toDateString() === now.toDateString();
+    var isFri = d.getDay() === 5;
+    var t = computeTimes(d, state.lat, state.lng, state.method, state.asr);
+    body += '<tr class="'+(isToday?'today-row':'')+(isFri?' friday-row':'')+'"><th>'
+      + d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','') + ' ' + d.getDate() + '</th>';
+    PRAYERS.forEach(function(p){ body += '<td>'+fmt(t[p.key])+'</td>'; });
+    body += '</tr>';
+  }
+  $('week-body').innerHTML = body;
+  var last = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  $('week-month').textContent = monday.toLocaleDateString('de-DE',{month:'long', year:'numeric'});
+  $('week-subtitle').textContent = 'Mo, ' + monday.getDate() + '. – So, ' + last.getDate() + '.' + (last.getMonth() !== monday.getMonth() ? '. ' + last.toLocaleDateString('de-DE',{month:'long'}) : '');
+  $('week-method-note').textContent = 'Zeiten für ' + state.city + ' · Methode: ' + METHODS[state.method].name;
+}
+
+/* ---------- Ansicht: Qibla ---------- */
+var compassActive = false, heading = null;
+function renderQibla(){
+  var b = qiblaBearing(state.lat, state.lng);
+  var dist = qiblaDistanceKm(state.lat, state.lng);
+  $('qibla-deg').textContent = Math.round(b) + '°';
+  $('qibla-dir').textContent = compassDir(b);
+  $('qibla-dist').textContent = dist.toLocaleString('de-DE') + ' km';
+  $('qibla-loc').textContent = state.city;
+  $('needle').setAttribute('transform', 'rotate(' + b.toFixed(1) + ' 135 135)');
+}
+function onOrientation(e){
+  if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) heading = e.webkitCompassHeading;
+  else if (e.absolute && e.alpha != null) heading = 360 - e.alpha;
+  else return;
+  $('rose').style.transform = 'rotate(' + (-heading).toFixed(1) + 'deg)';
+}
+function toggleCompass(){
+  if (compassActive){
+    compassActive = false;
+    window.removeEventListener('deviceorientation', onOrientation, true);
+    $('rose').style.transform = '';
+    $('compass-btn-label').textContent = 'Kompass aktivieren';
+    $('compass-hint').textContent = 'Ohne Kompass zeigt die Nadel die Qibla-Richtung relativ zur Nordachi des Bildschirms.';
+    return;
+  }
+  var start = function(){
+    compassActive = true;
+    window.addEventListener('deviceorientation', onOrientation, true);
+    $('compass-btn-label').textContent = 'Kompass deaktivieren';
+    $('compass-hint').textContent = 'Halte das Gerät flach. Die Rose dreht sich mit – die Nadel zeigt zur Kaaba.';
+  };
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    DeviceOrientationEvent.requestPermission().then(function(r){ if (r === 'granted') start(); else $('compass-hint').textContent = 'Kein Zugriff auf den Kompass.'; }).catch(function(){ $('compass-hint').textContent = 'Kein Zugriff auf den Kompass.'; });
+  } else start();
+}
+
+/* ---------- Benachrichtigungen ---------- */
+var notifTimer = null;
+function scheduleNotification(){
+  if (notifTimer) clearTimeout(notifTimer);
+  if (!state.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  var np = nextPrayer();
+  var ms = np.dt.getTime() - Date.now();
+  if (ms <= 0 || ms > 86400000) return;
+  notifTimer = setTimeout(function(){
+    try {
+      new Notification('Gebetszeit · ' + np.p.de, { body: fmt(np.t[np.p.key]) + ' Uhr in ' + state.city, icon: 'icon-180.png', tag: 'gebet-' + np.p.key });
+    } catch(e){}
+    renderToday();
+    scheduleNotification();
+  }, ms);
+}
+function setNotify(on){
+  state.notify = on; saveState();
+  $('notify-toggle').checked = on;
+  $('notif-notice').hidden = on || !('Notification' in window) || Notification.permission === 'granted';
+  if (on && 'Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission().then(function(p){
+      if (p !== 'granted'){ state.notify = false; saveState(); $('notify-toggle').checked = false; }
+      scheduleNotification();
+    });
+  } else scheduleNotification();
+}
+
+/* ---------- Standort ---------- */
+function locate(){
+  if (!navigator.geolocation){ $('loc-sub').textContent = 'Geolocation nicht verfügbar'; return; }
+  $('loc-sub').textContent = 'Wird ermittelt…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    state.lat = +pos.coords.latitude.toFixed(4);
+    state.lng = +pos.coords.longitude.toFixed(4);
+    state.city = 'Mein Standort';
+    saveState(); renderAll();
+  }, function(){
+    $('loc-sub').textContent = 'Standort nicht freigegeben – Berlin bleibt aktiv';
+  }, { timeout: 8000 });
+}
+
+/* ---------- Navigation & Start ---------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.view === name); });
+  $('view-' + name).classList.add('active');
+  if (name === 'week') renderWeek();
+  if (name === 'qibla') renderQibla();
+}
+function renderAll(){
+  renderDate(); renderToday(); renderQibla();
+  $('week-method-note').textContent = '';
+  if ($('view-week').classList.contains('active')) renderWeek();
+}
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){ showView(t.dataset.view); });
+});
+$('loc-chip').addEventListener('click', locate);
+$('locate-btn').addEventListener('click', locate);
+$('compass-btn').addEventListener('click', toggleCompass);
+$('method-select').value = state.method;
+$('asr-select').value = String(state.asr);
+$('method-select').addEventListener('change', function(){
+  state.method = this.value; saveState();
+  $('method-sub').textContent = METHODS[state.method].name;
+  renderAll();
+});
+$('asr-select').addEventListener('change', function(){
+  state.asr = +this.value; saveState(); renderAll();
+});
+$('notify-toggle').addEventListener('change', function(){ setNotify(this.checked); });
+$('notif-allow').addEventListener('click', function(){ setNotify(true); });
+$('method-sub').textContent = METHODS[state.method].name;
+
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+if ('Notification' in window && Notification.permission === 'granted'){ state.notify = true; $('notify-toggle').checked = true; }
+if ('Notification' in window && Notification.permission === 'default') $('notif-notice').hidden = false;
+
+renderAll();
+setInterval(function(){ renderToday(); }, 30000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden){ renderAll(); scheduleNotification(); } });
+scheduleNotification();
+</script>
+</body>
+</html>
