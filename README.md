@@ -3,6 +3,8 @@
 Offline-fähige Web-App (Progressive Web App) für islamische Gebetszeiten.
 Entstanden aus dem Design `design/gebetzeiten/` auf dem Design-Canvas.
 
+**Live:** https://mnt-moe.github.io/gebetzeiten/
+
 ## Funktionen
 
 - **Heute**: nächstes Gebet mit Live-Countdown, Tagesfortschritt, alle sechs Zeiten
@@ -35,13 +37,15 @@ python3 -m http.server 8000
 
 ## Deployen
 
-Beliebiger **statischer HTTPS-Host** reicht (keine Server-Logik nötig):
+Deployt über **GitHub Pages** aus diesem Repo (`main`, Root):
+https://mnt-moe.github.io/gebetzeiten/
 
-- GitHub Pages / Cloudflare Pages / Netlify: Ordner `pwa/` hochladen, fertig
-- Eigener Server: als statisches Verzeichnis ausliefern (MIME-Typ für
-  `.webmanifest` = `application/manifest+json`)
+Aktualisieren: Datei ändern, committen, pushen — und in `sw.js` die
+`CACHE`-Version hochzählen (z. B. `gebetzeiten-v2`), damit Clients den
+neuen Stand holen.
 
-HTTPS ist Pflicht für Geolocation, Service Worker und Benachrichtigungen.
+HTTPS ist Pflicht für Geolocation, Service Worker und Benachrichtigungen
+(GitHub Pages liefert es von Haus aus).
 
 ## Bekannte Grenzen (iOS-PWA)
 
@@ -51,8 +55,6 @@ HTTPS ist Pflicht für Geolocation, Service Worker und Benachrichtigungen.
   braucht eine native App (App Store / TestFlight).
 - Benachrichtigungen brauchen Erlaubnis; auf iOS erst ab Version 16.4
   und nur bei installierter PWA.
-- Bei Aktualisierungen der App-Dateien in `sw.js` die `CACHE`-Version
-  hochzählen (z. B. `gebetzeiten-v2`), damit der Cache erneuert wird.
 
 ## Genauigkeit
 
